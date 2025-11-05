@@ -1,17 +1,20 @@
 package com.example.examplefeature.ui;
 
+import com.vaadin.flow.component.ClickEvent;
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.ComponentEventListener;
+import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.avatar.Avatar;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.card.Card;
 import com.vaadin.flow.component.card.CardVariant;
-import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Main;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.component.markdown.Markdown;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.Menu;
@@ -45,6 +48,19 @@ class ShipmentCardView extends Main {
     private final Button nextButton;
     private final Span cardCounter;
 
+    private ShipmentDto dto = new ShipmentDto(
+            "VDN-45892",
+            "Berlin, DE → Turku, FI",
+            """
+            Carrier: Goodie Transport GmbH
+            
+            Berlin → Travemünde (ferry) → Naantali → Turku. 12 pallets of temperature-controlled goods.
+            """,
+            TransitStatus.IN_TRANSIT,
+            "Goodie Transporter",
+            IMAGE_URL
+    );
+
     ShipmentCardView() {
         addClassNames(
                 LumoUtility.Display.FLEX,
@@ -56,18 +72,18 @@ class ShipmentCardView extends Main {
         getStyle().set("min-height", "100vh");
 
         // Initialize all cards
-        cards.add(createCard11());
-        cards.add(createCard10());
-        cards.add(createCard9());
-        cards.add(createCard8());
-        cards.add(createCard7());
-        cards.add(createCard6());
-        cards.add(createCard5());
-        cards.add(createCard4());
-        cards.add(createCard3());
-        cards.add(createCard2());
-        cards.add(createCard1());
-        cards.add(createCard0());
+        cards.add(_0_cardProcedural(dto));
+        cards.add(_1_createCardClass(dto));
+        cards.add(_2_createCardEditButton(dto));
+        cards.add(_3_primaryButton(dto));
+        cards.add(_4_anotherButton(dto));
+        cards.add(_5_subtitle(dto));
+        cards.add(_6_statusAsBadge(dto));
+        cards.add(_7_statusAsText(dto));
+        cards.add(_8_image(dto));
+        cards.add(_9_covermediaStyle(dto));
+        cards.add(_10_driverAvatar(dto));
+        cards.add(_11_createCard0(dto));
 
         // Create previous button with keyboard shortcut
         prevButton = new Button(VaadinIcon.ARROW_LEFT.create());
@@ -119,7 +135,8 @@ class ShipmentCardView extends Main {
                 .set("flex-shrink", "0");
 
         add(navigation);
-        
+
+        currentCardIndex = 0;
         // Show first card
         updateCardDisplay();
     }
@@ -150,246 +167,286 @@ class ShipmentCardView extends Main {
         cardCounter.setText(String.format("Card %d of %d", currentCardIndex + 1, cards.size()));
     }
 
-    private Card createCard0() {
-        Card card = new Card();
-        card.addThemeVariants(
-            CardVariant.LUMO_ELEVATED, 
-            CardVariant.LUMO_COVER_MEDIA);
-
-        card.setWidth("400px");
-
-        card.setMedia(new Image(IMAGE_URL, IMAGE_ALT));
-        card.setTitle(TITLE_TEXT);
-        card.setSubtitle(new Span(SUBTITLE_TEXT));
-
-        Avatar avatar = new Avatar("Goodie Transport");
-        avatar.setColorIndex(2);
-        card.setHeaderPrefix(avatar);
-        
-        Span badge = new Span(BADGE_TEXT);
-        badge.getElement().getThemeList().add("badge success");
-        card.setHeaderSuffix(badge);
-       
-        card.add(new Paragraph(CARRIER_TEXT),
-            new Paragraph(SHIPMENT_TEXT));
-        
-        Button primaryBtn = new Button(PRIMARY_BUTTON_TEXT);
-        primaryBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        card.addToFooter(primaryBtn, new Button(SECONDARY_BUTTON_TEXT));
-
-        return card;
+    private Card _11_createCard0(ShipmentDto dto) {
+        // CardVariant.LUMO_ELEVATED whas diff between 0 & 1 🤔, didn't see it in current demo same step here now
+        return new ShipmentCard(dto);
     }
     
-    private Card createCard1() {
-        Card card = new Card();
-        card.addThemeVariants(
-            CardVariant.LUMO_COVER_MEDIA);
+    private Card _10_driverAvatar(ShipmentDto dto) {
+        class ShipmentCard extends Card {
+            public ShipmentCard(ShipmentDto dto) {
+                setTitle("Shipment #" + dto.id());
+                setSubtitle(dto.route());
+                setHeaderPrefix(new DriverAvatar(dto.driver()));
+                setHeaderSuffix(createStatusBadge(dto.status()));
+                setMedia(new Image(dto.truckImageUrl(), "Truck image"));
 
-        card.setWidth("400px");
+                add(new Markdown(dto.shipmentDescription()));
 
-        card.setMedia(new Image(IMAGE_URL, IMAGE_ALT));
-        card.setTitle(TITLE_TEXT);
-        card.setSubtitle(new Span(SUBTITLE_TEXT));
+                addToFooter(
+                        new PrimaryButton("Update Status", e -> openShipmentForm(dto)),
+                        new Button("Track Shipment", e -> viewOnMap(dto))
+                );
 
-        Avatar avatar = new Avatar("Goodie Transport");
-        avatar.setColorIndex(2);
-        card.setHeaderPrefix(avatar);
-        
-        Span badge = new Span(BADGE_TEXT);
-        badge.getElement().getThemeList().add("badge success");
-        card.setHeaderSuffix(badge);
-       
-        card.add(new Paragraph(CARRIER_TEXT),
-            new Paragraph(SHIPMENT_TEXT));
-        
-        Button primaryBtn = new Button(PRIMARY_BUTTON_TEXT);
-        primaryBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        card.addToFooter(primaryBtn, new Button(SECONDARY_BUTTON_TEXT));
-
-        return card;
+                addThemeVariants(CardVariant.LUMO_COVER_MEDIA);
+                setWidth("400px");
+            }
+        }
+        return new ShipmentCard(dto);
     }
 
-    private Card createCard2() {
-        Card card = new Card();
-        card.addThemeVariants(
-            CardVariant.LUMO_COVER_MEDIA);
+    private Card _9_covermediaStyle(ShipmentDto dto) {
+        class ShipmentCard extends Card {
+            public ShipmentCard(ShipmentDto dto) {
+                setTitle("Shipment #" + dto.id());
+                setSubtitle(dto.route());
+                setHeaderSuffix(createStatusBadge(dto.status()));
+                setMedia(new Image(dto.truckImageUrl(), "Truck image"));
 
-        card.setWidth("400px");
+                add(new Markdown(dto.shipmentDescription()));
 
-        card.setMedia(new Image(IMAGE_URL, IMAGE_ALT));
-        card.setTitle(TITLE_TEXT);
-        card.setSubtitle(new Span(SUBTITLE_TEXT));
-        
-        Span badge = new Span(BADGE_TEXT);
-        badge.getElement().getThemeList().add("badge success");
-        card.setHeaderSuffix(badge);
-       
-        card.add(new Paragraph(CARRIER_TEXT),
-            new Paragraph(SHIPMENT_TEXT));
-        
-        Button primaryBtn = new Button(PRIMARY_BUTTON_TEXT);
-        primaryBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        card.addToFooter(primaryBtn, new Button(SECONDARY_BUTTON_TEXT));
+                addToFooter(
+                        new PrimaryButton("Update Status", e -> openShipmentForm(dto)),
+                        new Button("Track Shipment", e -> viewOnMap(dto))
+                );
 
-        return card;
+                addThemeVariants(CardVariant.LUMO_COVER_MEDIA);
+                setWidth("400px");
+            }
+        }
+        return new ShipmentCard(dto);
     }
 
-    private Card createCard3() {
-        Card card = new Card();
+    private Card _8_image(ShipmentDto dto) {
+        class ShipmentCard extends Card {
+            public ShipmentCard(ShipmentDto dto) {
+                setTitle("Shipment #" + dto.id());
+                setSubtitle(dto.route());
+                setHeaderSuffix(createStatusBadge(dto.status()));
+                setMedia(new Image(dto.truckImageUrl(), "Truck image"));
 
-        card.setWidth("400px");
+                add(new Markdown(dto.shipmentDescription()));
 
-        card.setMedia(new Image(IMAGE_URL, IMAGE_ALT));
-        card.setTitle(TITLE_TEXT);
-        card.setSubtitle(new Span(SUBTITLE_TEXT));
-        
-        Span badge = new Span(BADGE_TEXT);
-        badge.getElement().getThemeList().add("badge success");
-        card.setHeaderSuffix(badge);
-       
-        card.add(new Paragraph(CARRIER_TEXT),
-            new Paragraph(SHIPMENT_TEXT));
-        
-        Button primaryBtn = new Button(PRIMARY_BUTTON_TEXT);
-        primaryBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        card.addToFooter(primaryBtn, new Button(SECONDARY_BUTTON_TEXT));
+                addToFooter(
+                        new PrimaryButton("Update Status", e -> openShipmentForm(dto)),
+                        new Button("Track Shipment", e -> viewOnMap(dto))
+                );
 
-        return card;
+                setWidth("400px");
+            }
+        }
+        return new ShipmentCard(dto);
     }
 
-    private Card createCard4() {
-        Card card = new Card();
+    private Card _6_statusAsBadge(ShipmentDto dto) {
+        class ShipmentCard extends Card {
+            public ShipmentCard(ShipmentDto dto) {
+                setTitle("Shipment #" + dto.id());
+                setSubtitle(dto.route());
+                setHeaderSuffix(createStatusBadge(dto.status()));
+                add(new Markdown(dto.shipmentDescription()));
 
-        card.setWidth("400px");
+                addToFooter(
+                        new PrimaryButton("Update Status", e -> openShipmentForm(dto)),
+                        new Button("Track Shipment", e -> viewOnMap(dto))
+                );
 
-        card.setTitle(TITLE_TEXT);
-        card.setSubtitle(new Span(SUBTITLE_TEXT));
-        
-        Span badge = new Span(BADGE_TEXT);
-        badge.getElement().getThemeList().add("badge success");
-        card.setHeaderSuffix(badge);
-       
-        card.add(new Paragraph(CARRIER_TEXT),
-            new Paragraph(SHIPMENT_TEXT));
-        
-        Button primaryBtn = new Button(PRIMARY_BUTTON_TEXT);
-        primaryBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        card.addToFooter(primaryBtn, new Button(SECONDARY_BUTTON_TEXT));
-
-        return card;
-    }
-  
-    private Card createCard5() {
-        Card card = new Card();
-
-        card.setWidth("400px");
-
-        card.setTitle(TITLE_TEXT);
-        card.setSubtitle(new Span(SUBTITLE_TEXT));
-        
-        Span badge = new Span(BADGE_TEXT);
-        card.setHeaderSuffix(badge);
-       
-        card.add(new Paragraph(CARRIER_TEXT),
-            new Paragraph(SHIPMENT_TEXT));
-        
-        Button primaryBtn = new Button(PRIMARY_BUTTON_TEXT);
-        primaryBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        card.addToFooter(primaryBtn, new Button(SECONDARY_BUTTON_TEXT));
-
-        return card;
+                setWidth("400px");
+            }
+        }
+        return new ShipmentCard(dto);
     }
 
-    private Card createCard6() {
-        Card card = new Card();
 
-        card.setWidth("400px");
+    private Card _7_statusAsText(ShipmentDto dto) {
+        class ShipmentCard extends Card {
+            public ShipmentCard(ShipmentDto dto) {
+                setTitle("Shipment #" + dto.id());
+                setSubtitle(dto.route());
+                setHeaderSuffix(new Span(dto.status().name()));
+                add(new Markdown(dto.shipmentDescription()));
 
-        card.setTitle(TITLE_TEXT);
-        card.setSubtitle(new Span(SUBTITLE_TEXT));
-       
-        card.add(new Paragraph(CARRIER_TEXT),
-            new Paragraph(SHIPMENT_TEXT));
-        
-        Button primaryBtn = new Button(PRIMARY_BUTTON_TEXT);
-        primaryBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        card.addToFooter(primaryBtn, new Button(SECONDARY_BUTTON_TEXT));
+                addToFooter(
+                        new PrimaryButton("Update Status", e -> openShipmentForm(dto)),
+                        new Button("Track Shipment", e -> viewOnMap(dto))
+                );
 
-        return card;
+                setWidth("400px");
+            }
+        }
+        return new ShipmentCard(dto);
     }
 
-    private Card createCard7() {
-        Card card = new Card();
+    private Card _5_subtitle(ShipmentDto dto) {
+        class ShipmentCard extends Card {
+            public ShipmentCard(ShipmentDto dto) {
+                setTitle("Shipment #" + dto.id());
+                setSubtitle(dto.route());
+                add(new Markdown(dto.shipmentDescription()));
 
-        card.setWidth("400px");
+                addToFooter(
+                        new PrimaryButton("Update Status", e -> openShipmentForm(dto)),
+                        new Button("Track Shipment", e -> viewOnMap(dto))
+                );
 
-        card.setTitle(TITLE_TEXT);
-       
-        card.add(new Paragraph(CARRIER_TEXT),
-            new Paragraph(SHIPMENT_TEXT));
-        
-        Button primaryBtn = new Button(PRIMARY_BUTTON_TEXT);
-        primaryBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        card.addToFooter(primaryBtn, new Button(SECONDARY_BUTTON_TEXT));
-
-        return card;
+                setWidth("400px");
+            }
+        }
+        return new ShipmentCard(dto);
     }
 
-    private Card createCard8() {
-        Card card = new Card();
+    private Card _4_anotherButton(ShipmentDto dto) {
+        class ShipmentCard extends Card {
+            public ShipmentCard(ShipmentDto dto) {
+                setTitle("Shipment #" + dto.id());
+                add(new Markdown(dto.shipmentDescription()));
 
-        card.setWidth("400px");
+                addToFooter(
+                        new PrimaryButton("Update Status", e -> openShipmentForm(dto)),
+                        new Button("Track Shipment", e -> viewOnMap(dto))
+                );
 
-        card.setTitle(TITLE_TEXT);
-       
-        card.add(new Paragraph(CARRIER_TEXT),
-            new Paragraph(SHIPMENT_TEXT));
-        
-        Button primaryBtn = new Button(PRIMARY_BUTTON_TEXT);
-        primaryBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        card.addToFooter(primaryBtn);
-
-        return card;
+                setWidth("400px");
+            }
+        }
+        return new ShipmentCard(dto);
     }
 
-    private Card createCard9() {
-        Card card = new Card();
+    private Card _3_primaryButton(ShipmentDto dto) {
+        class ShipmentCard extends Card {
+            public ShipmentCard(ShipmentDto dto) {
+                setTitle("Shipment #" + dto.id());
+                add(new Markdown(dto.shipmentDescription()));
 
-        card.setWidth("400px");
+                addToFooter(new PrimaryButton("Update Status", e -> openShipmentForm(dto)));
 
-        card.setTitle(TITLE_TEXT);
-       
-        card.add(new Paragraph(CARRIER_TEXT),
-            new Paragraph(SHIPMENT_TEXT));
-        
-        Button primaryBtn = new Button(PRIMARY_BUTTON_TEXT);
-        card.addToFooter(primaryBtn);
-
-        return card;
+                setWidth("400px");
+            }
+        }
+        return new ShipmentCard(dto);
     }
 
-    private Card createCard10() {
-        Card card = new Card();
+    private Card _2_createCardEditButton(ShipmentDto dto) {
+        class ShipmentCard extends Card {
+            public ShipmentCard(ShipmentDto dto) {
+                setTitle("Shipment #" + dto.id());
+                add(new Markdown(dto.shipmentDescription()));
 
-        card.setWidth("400px");
+                addToFooter(new Button("Update Status", e -> openShipmentForm(dto)));
 
-        card.setTitle(TITLE_TEXT);
-       
-        card.add(new Paragraph(CARRIER_TEXT),
-            new Paragraph(SHIPMENT_TEXT));
-
-        return card;
+                setWidth("400px");
+            }
+        }
+        return new ShipmentCard(dto);
     }
 
-    private Card createCard11() {
-        Card card = new Card();
-
-        card.setWidth("400px");
-
-        card.setTitle(TITLE_TEXT);
-       
-        card.add(new Paragraph(CARRIER_TEXT));
-
-        return card;
+    private Card _1_createCardClass(ShipmentDto dto) {
+        class ShipmentCard extends Card {
+            public ShipmentCard(ShipmentDto dto) {
+                setTitle("Shipment #" + dto.id());
+                add(new Markdown(dto.shipmentDescription()));
+                setWidth("400px");
+            }
+        }
+        return new ShipmentCard(dto);
     }
+
+    private Card _0_cardProcedural(ShipmentDto dto) {
+
+        Card shipmentCard = new Card();
+        shipmentCard.setTitle("Shipment #"+ dto.id());
+        shipmentCard.add(new Markdown(dto.shipmentDescription()));
+        shipmentCard.setWidth("400px");
+
+        return shipmentCard;
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    class ShipmentCard extends Card {
+        public ShipmentCard(ShipmentDto dto) {
+            setTitle("Shipment #" + dto.id());
+            //setSubtitle(dto.route()); // Use this in example instead of the next line, even though it dont' compile yet PR not yet released.️
+            setSubtitle(new Span(dto.route()));
+            setHeaderPrefix(new DriverAvatar(dto.driver()));
+            setHeaderSuffix(createStatusBadge(dto.status()));
+            setMedia(new Image(dto.truckImageUrl(), "Truck image"));
+
+            add(new Markdown(dto.shipmentDescription()));
+
+            addToFooter(
+                    new PrimaryButton("Update Status", e -> openShipmentForm(dto)),
+                    new Button("Track Shipment", e -> viewOnMap(dto))
+            );
+
+            addThemeVariants(CardVariant.LUMO_COVER_MEDIA);
+            setWidth("400px");
+        }
+    }
+        private void openShipmentForm(ShipmentDto shipment) {
+        }
+
+        private Component createStatusBadge(TransitStatus status) {
+            // hard coded demo...
+            return new InTransitBadge();
+        }
+
+        private void viewOnMap(ShipmentDto shipment) {
+        }
+
+        static class InTransitBadge extends Span {
+            public InTransitBadge() {
+                super(BADGE_TEXT);
+                getElement().getThemeList().add("badge success");
+            }
+        }
+
+
+        class PrimaryButton extends Button {
+            public PrimaryButton(ShipmentDto shipment) {
+                super(PRIMARY_BUTTON_TEXT);
+                addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+            }
+
+            public PrimaryButton(String updateStatus, ComponentEventListener<ClickEvent<Button>> listener) {
+                super(updateStatus, listener);
+                addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+            }
+        }
+
+        private class DriverAvatar extends Avatar {
+            public DriverAvatar(String driverName) {
+                super(driverName);
+                setColorIndex(2);
+            }
+        }
 }
